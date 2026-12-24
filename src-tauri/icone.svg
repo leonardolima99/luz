@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="ceu" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a235c"/><stop offset=".38" stop-color="#a5688a"/><stop offset=".62" stop-color="#ecb962"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="690" cy="440" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0c8" stop-opacity=".95"/><stop offset="1" stop-color="#f9e0a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="longe" x2="0" y2="1"><stop offset="0" stop-color="#c9805f"/><stop offset="1" stop-color="#8d4c5a"/></linearGradient>
+    <linearGradient id="sombra" x2="0" y2="1"><stop offset="0" stop-color="#96505a"/><stop offset="1" stop-color="#3f2744"/></linearGradient>
+    <linearGradient id="luz" x2="0" y2="1"><stop offset="0" stop-color="#ffd793"/><stop offset="1" stop-color="#c97f58"/></linearGradient>
+    <clipPath id="forma"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <g clip-path="url(#forma)">
+    <rect width="1024" height="1024" fill="url(#ceu)"/>
+    <rect width="1024" height="1024" fill="url(#halo)"/>
+    <circle cx="690" cy="440" r="86" fill="#fff8e6"/>
+    <path d="M100 610Q260 540 420 590T760 570T924 590V924H100Z" fill="url(#longe)"/>
+    <path d="M100 800Q330 690 500 540Q640 690 924 740V924H100Z" fill="url(#sombra)"/>
+    <path d="M500 540C430 620 300 690 330 780C350 840 430 870 440 924H700C640 850 560 800 580 720C590 660 550 600 500 540Z" fill="url(#luz)"/>
+  </g>
+</svg>

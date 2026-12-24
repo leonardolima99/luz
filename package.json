@@ -1,0 +1,26 @@
+{
+  "name": "luz",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5178",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "vitest run --maxWorkers=2",
+    "app": "tauri build",
+    "app:dev": "tauri dev"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4"
+  }
+}

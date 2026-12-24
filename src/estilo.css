@@ -1,0 +1,31 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: #2b1830;
+  color: #fff;
+  color-scheme: dark;
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* Transparente para os cantos arredondados da janela aparecerem. */
+html.nativo {
+  background: none;
+  cursor: default;
+  user-select: none;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+#app {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+}
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
