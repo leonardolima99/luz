@@ -1,27 +1,58 @@
 # luz
 
-Clima do dia sobre paisagens geradas em tempo real: deserto, montanhas, floresta, lago, praia e campos. Vue 3, TypeScript e Vite; dados do [Open-Meteo](https://open-meteo.com), sem chave de API.
+App de clima em que o fundo é uma paisagem desenhada na hora, com a luz do lugar que você escolheu. Se lá são 17:15 e o sol está baixo, a cena também está assim.
+
+![O app às 17:15, com a paisagem do lago e a curva de temperatura do dia](docs/imagens/lago-fim-de-tarde.jpg)
+
+Nenhuma paisagem é foto ou vídeo. O relevo, as árvores, a água e o céu são calculados em WebGL2, e as sombras seguem a posição do sol e da lua. Chuva, nuvens e vento vêm da previsão.
+
+## O que dá para fazer
+
+- Arrastar a curva para ver qualquer hora do dia. As setas do teclado também funcionam. Dois cliques ou Esc voltam para agora.
+- Clicar numa medida para vê-la na curva: temperatura, sensação, chuva, umidade, UV ou vento.
+- Clicar no nome da cidade para trocar de lugar.
+- Escolher a paisagem nas opções: deserto, montanhas, floresta, lago, praia ou campos. Ali também se escolhe quais informações aparecem.
+
+## Rodando
+
+Precisa de Node.
 
 ```bash
 npm install
-npm run dev     # http://localhost:5178
-npm test
-npm run build   # versão web em dist/
-npm run app     # app nativo em src-tauri/target/release/bundle/macos/luz.app
-npm run app:dev # app nativo com recarga ao salvar
+npm run dev
 ```
 
-O app nativo usa [Tauri](https://tauri.app) e precisa de Rust e das ferramentas do Xcode.
+O app abre em http://localhost:5178.
 
-- Arraste a curva (ou use as setas) para percorrer o dia. Dois cliques ou Esc voltam para agora.
-- Clique no nome da cidade para trocar de lugar.
-- O botão de controles, ao lado de minimizar, abre as opções: paisagem e informações na tela.
+| Comando | O que faz |
+|---|---|
+| `npm test` | roda os testes |
+| `npm run build` | gera a versão web em `dist/` |
+| `npm run app` | gera o app de Mac em `src-tauri/target/release/bundle/macos/luz.app` |
+| `npm run app:dev` | abre o app de Mac e recarrega ao salvar |
 
-## Como a cena funciona
+O app de Mac usa [Tauri](https://tauri.app) e precisa também de Rust e das ferramentas de linha de comando do Xcode. Só foi testado em Apple Silicon.
 
-O desenho tem dois passos. A paisagem é cara: sai em baixa resolução durante o arrasto e nítida ao soltar, em faixas para não travar a tela, e só é refeita quando a luz muda o bastante para notar. Céu, nuvens, chuva e movimento da água são baratos: 10 quadros por segundo em repouso, 30 com chuva.
+## Como funciona
 
-- `src/lib/shaders.ts`: deserto, céu e água em movimento.
-- `src/lib/biomas.ts`: as outras paisagens. Cada uma define relevo e cor; a marcha dos raios é comum. A floresta é a exceção: vista de dentro, é feita de planos em profundidade. As miniaturas ficam em `public/biomas/`.
-- `src/lib/paleta.ts`: as cores, uma linha por altura do sol.
-- `src/lib/opcoes.ts`: opções salvas e informações da tela.
+O desenho é dividido em dois passos para não gastar processador à toa.
+
+1. **Paisagem.** É a parte cara e só é refeita quando a luz muda o bastante para notar. Durante o arrasto sai em baixa resolução. Ao soltar, a versão nítida é desenhada em 24 faixas, uma por quadro, para a tela não travar.
+2. **Céu, nuvens, chuva e água.** São baratos e rodam o tempo todo, a 10 quadros por segundo, ou 30 quando chove.
+
+Num M1 Pro, com a janela aberta e sem chuva, o app usa entre 6% e 7% de um núcleo e uns 180 MB de memória.
+
+| Arquivo | Conteúdo |
+|---|---|
+| `src/lib/cena.ts` | controla quando e como cada passo é desenhado |
+| `src/lib/shaders.ts` | deserto, céu e movimento da água |
+| `src/lib/biomas.ts` | as outras cinco paisagens |
+| `src/lib/paleta.ts` | as cores para cada altura do sol |
+| `src/lib/medidas.ts` | as medidas e a escala de cada uma na curva |
+| `src/lib/clima.ts` | busca e leitura da previsão |
+
+As miniaturas das opções ficam em `public/biomas/` e o arquivo de design em `docs/design/`.
+
+## Dados
+
+A previsão e a busca de cidades são do [Open-Meteo](https://open-meteo.com). Não precisa de chave.

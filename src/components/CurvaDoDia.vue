@@ -1,15 +1,43 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { caminho, normalizar, suavizar } from '../lib/curva'
+import { extremos, type Medida } from '../lib/medidas'
 
-const props = defineProps<{ temperaturas: number[]; hora: number; descricao: string }>()
+const props = defineProps<{ medida: Medida; hora: number; descricao: string; comExtremos: boolean }>()
 const emit = defineEmits<{ escolher: [hora: number]; agora: [] }>()
 
 const FIM = 24 - 1 / 60
 const trilho = ref<HTMLElement>()
 const arrastando = ref(false)
 
-const alturas = computed(() => normalizar(props.temperaturas))
+const destino = computed(() => normalizar(props.medida.serie, props.medida.escala))
+const alturas = shallowRef(destino.value)
+const area = computed(() => `${linha.value}L1000 116L0 116Z`)
+// Perto do ponto, o rótulo repetiria o valor de agora e ficaria embaixo dele.
+const rotulos = computed(() =>
+  props.comExtremos ? extremos(props.medida).filter((e) => Math.abs(e.hora - props.hora) > 2.6) : [],
+)
+
+// Ao trocar de medida, a linha escorre de uma forma para a outra.
+let animacao = 0
+watch(destino, (para, antes) => {
+  if (para.every((v, i) => v === antes[i])) return
+  cancelAnimationFrame(animacao)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    alturas.value = para
+    return
+  }
+  const de = alturas.value
+  const inicio = performance.now()
+  const passo = (t: number) => {
+    const k = 1 - (1 - Math.min(1, Math.max(0, (t - inicio) / 420))) ** 3
+    alturas.value = para.map((v, i) => de[i] + (v - de[i]) * k)
+    if (k < 1) animacao = requestAnimationFrame(passo)
+  }
+  animacao = requestAnimationFrame(passo)
+})
+onBeforeUnmount(() => cancelAnimationFrame(animacao))
+
 const linha = computed(() => caminho(alturas.value, 1000, 100))
 const posicao = computed(() => ({
   left: `${(props.hora / 24) * 100}%`,
@@ -62,8 +90,22 @@ function teclar(e: KeyboardEvent) {
   >
     <div ref="trilho" class="trilho">
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-        <path :d="linha" vector-effect="non-scaling-stroke" />
+        <defs>
+          <linearGradient id="preenchimento" x2="0" y2="1">
+            <stop stop-color="#fff" stop-opacity="0.3" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path class="area" :d="area" />
+        <path class="linha" :d="linha" vector-effect="non-scaling-stroke" />
       </svg>
+      <span
+        v-for="r in rotulos"
+        :key="r.hora"
+        class="extremo"
+        :style="{ left: `clamp(1em, ${(r.hora / 24) * 100}%, 100% - 1em)`, top: `${suavizar(alturas, r.hora) * 100}%` }"
+        >{{ r.texto }}</span
+      >
       <span class="ponto" :class="{ arrastando }" :style="posicao" />
     </div>
     <div class="horas" aria-hidden="true">
@@ -76,17 +118,15 @@ function teclar(e: KeyboardEvent) {
 
 <style scoped>
 .curva {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 5cqh var(--margem) 0;
-  height: 29cqh;
+  position: relative;
+  padding: max(30px, 5.5cqh) var(--margem) 0;
   cursor: pointer;
   touch-action: none;
   outline: none;
 }
 .trilho {
   position: relative;
-  height: 10.8cqh;
+  height: 12cqh;
 }
 svg {
   position: absolute;
@@ -96,12 +136,24 @@ svg {
   overflow: visible;
   filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.55));
 }
-path {
+.area {
+  fill: url(#preenchimento);
+}
+.linha {
   fill: none;
   stroke: #fff;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.extremo {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 8px));
+  font-size: var(--texto-g);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
 }
 .ponto {
   position: absolute;
@@ -125,9 +177,9 @@ path {
   box-shadow: 0 0 0 4px rgb(0 0 0 / 0.35), 0 0 0 7px #fff;
 }
 .horas {
-  position: absolute;
-  inset: auto var(--margem) 4cqh;
+  position: relative;
   height: 1.3em;
+  margin: max(14px, 3.2cqh) 0 max(6px, 1.6cqh);
   font-size: var(--texto-p);
   font-weight: 560;
 }

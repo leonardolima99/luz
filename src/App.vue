@@ -3,10 +3,12 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import BuscaLugar from './components/BuscaLugar.vue'
 import Cena from './components/Cena.vue'
 import CurvaDoDia from './components/CurvaDoDia.vue'
+import Medidas from './components/Medidas.vue'
 import Opcoes from './components/Opcoes.vue'
 import { ATINS, buscarPrevisao, chuva, descrever, horaLocal, noMomento, type Lugar, type Previsao } from './lib/clima'
 import { janelaNativa } from './lib/janela'
-import { detalhar, opcoesSalvas, salvarOpcoes, type Opcoes as Escolhas } from './lib/opcoes'
+import { medidasDoDia, type IdMedida } from './lib/medidas'
+import { opcoesSalvas, salvarOpcoes, type Opcoes as Escolhas } from './lib/opcoes'
 import { posicaoDoSol } from './lib/sol'
 
 const CHAVE = 'luz:lugar'
@@ -49,9 +51,12 @@ const relogio = computed(() => {
 })
 
 const momento = computed(() => previsao.value && noMomento(previsao.value, hora.value))
-const detalhes = computed(() =>
-  previsao.value && momento.value ? detalhar(previsao.value, momento.value, opcoes.value.informacoes) : [],
+const medidas = computed(() =>
+  previsao.value && momento.value ? medidasDoDia(previsao.value, momento.value, opcoes.value.informacoes) : [],
 )
+const medidaEscolhida = ref<IdMedida>('temperatura')
+// A escolhida pode ter sido desligada nas opções: volta para a temperatura.
+const medida = computed(() => medidas.value.find((m) => m.id === medidaEscolhida.value) ?? medidas.value[0])
 const sol = computed(() =>
   posicaoDoSol(instante.value + (hora.value - horaAgora.value) * 3_600_000, lugar.value.lat, lugar.value.lon),
 )
@@ -214,13 +219,9 @@ onBeforeUnmount(() => {
       <p class="relogio">{{ relogio }}</p>
       <template v-if="momento">
         <p class="descricao">{{ descricao }}</p>
-        <p class="vento">Vento {{ Math.round(momento.vento) }} km/h</p>
-        <dl v-if="detalhes.length && modo !== 'mini'">
-          <div v-for="d in detalhes" :key="d.id">
-            <dt>{{ d.nome }}</dt>
-            <dd>{{ d.valor }}</dd>
-          </div>
-        </dl>
+        <p v-if="previsao?.sol && opcoes.informacoes.includes('sol') && modo !== 'mini'" class="sol">
+          Sol das {{ previsao.sol.nasce }} às {{ previsao.sol.poe }}
+        </p>
       </template>
       <template v-else-if="erro">
         <p class="descricao" role="alert">Sem previsão agora</p>
@@ -229,14 +230,17 @@ onBeforeUnmount(() => {
       <button v-if="horaEscolhida !== null" class="acao" @click="voltarParaAgora">Voltar para agora</button>
     </section>
 
-    <CurvaDoDia
-      v-if="previsao && modo !== 'mini'"
-      :temperaturas="previsao.temperatura"
-      :hora="hora"
-      :descricao="`${relogio}, ${Math.round(momento!.temperatura)} graus, ${descricao}`"
-      @escolher="escolherHora"
-      @agora="voltarParaAgora"
-    />
+    <section v-if="medida && modo !== 'mini'" class="rodape">
+      <CurvaDoDia
+        :medida="medida"
+        :hora="hora"
+        :descricao="`${relogio}, ${medida.nome} ${medida.valor} ${medida.complemento ?? ''}, ${descricao}`"
+        :com-extremos="opcoes.informacoes.includes('extremos')"
+        @escolher="escolherHora"
+        @agora="voltarParaAgora"
+      />
+      <Medidas :medidas="medidas" :escolhida="medida.id" @escolher="medidaEscolhida = $event" />
+    </section>
 
     <Opcoes v-if="opcoesAbertas" :opcoes="opcoes" @mudar="mudarOpcoes" @fechar="fecharOpcoes" />
   </main>
@@ -297,7 +301,7 @@ onBeforeUnmount(() => {
   inset: 0;
   background:
     linear-gradient(rgb(35 18 52 / 0.16), transparent 40%),
-    linear-gradient(transparent 62%, rgb(40 20 48 / 0.5));
+    linear-gradient(transparent 56%, rgb(40 20 48 / 0.62));
   pointer-events: none;
 }
 
@@ -391,30 +395,14 @@ p {
   font-weight: 580;
   line-height: 1.25;
 }
-.vento {
+.sol {
   font-size: var(--texto-p);
   font-weight: 480;
   line-height: 1.45;
 }
-dl {
-  display: grid;
-  gap: 0.2em;
-  margin: 1.1em 0 0;
-  font-size: var(--texto-p);
-  line-height: 1.35;
-}
-dl div {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6em;
-}
-dt {
-  font-weight: 440;
-}
-dd {
-  margin: 0;
-  font-weight: 640;
-  font-variant-numeric: tabular-nums;
+.rodape {
+  position: absolute;
+  inset: auto 0 0;
 }
 .abrir-opcoes {
   margin-right: 10px;
@@ -483,9 +471,6 @@ dd {
     right: auto;
     left: var(--margem);
     text-align: left;
-  }
-  dl div {
-    justify-content: flex-start;
   }
 }
 </style>

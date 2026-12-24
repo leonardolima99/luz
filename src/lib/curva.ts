@@ -14,14 +14,21 @@ export function suavizar(serie: number[], x: number): number {
   )
 }
 
-/** Converte temperaturas em alturas de 0 (topo) a 1 (base). */
-export function normalizar(serie: number[]): number[] {
+/** Com `teto`, a base é o zero; sem ele, a curva se ajusta ao dia e cobre ao menos `faixa`. */
+export interface Escala {
+  teto?: number
+  faixa?: number
+}
+
+/** Converte uma medida em alturas de 0 (topo) a 1 (base). */
+export function normalizar(serie: number[], { teto, faixa = 0 }: Escala): number[] {
   const min = Math.min(...serie)
   const max = Math.max(...serie)
+  if (teto !== undefined) return serie.map((v) => 1 - v / Math.max(max, teto))
   // Num dia quase constante, evita transformar décimos de grau em montanhas.
-  const faixa = Math.max(max - min, 4)
+  const amplitude = Math.max(max - min, faixa)
   const meio = (max + min) / 2
-  return serie.map((v) => 0.5 - (v - meio) / faixa)
+  return serie.map((v) => 0.5 - (v - meio) / amplitude)
 }
 
 export function caminho(alturas: number[], largura: number, altura: number): string {

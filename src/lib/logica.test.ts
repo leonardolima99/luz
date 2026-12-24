@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ATINS, chuva, descrever, horaLocal, noMomento, type Previsao } from './clima'
 import { normalizar, suavizar } from './curva'
-import { detalhar, lerOpcoes, nivelUv } from './opcoes'
+import { extremos, medidasDoDia, nivelUv } from './medidas'
+import { lerOpcoes } from './opcoes'
 import { posicaoDoSol } from './sol'
 
 const as = (iso: string) => Date.parse(iso)
@@ -59,18 +60,33 @@ describe('opções', () => {
     expect(lerOpcoes(null).bioma).toBe('deserto')
   })
 
+})
+
+describe('medidas', () => {
+  const serie = Array.from({ length: 25 }, (_, i) => i)
+
   it('mostra só o que foi escolhido e o que a previsão trouxe', () => {
-    const serie = Array.from({ length: 25 }, (_, i) => i)
-    const p = { ...previsaoDe(serie), uv: Array(25).fill(null), sol: null }
-    const linhas = detalhar(p, noMomento(p, 12), ['extremos', 'chuva', 'uv', 'sol'])
-    expect(linhas.map((l) => l.valor)).toEqual(['24° / 0°', '12%'])
+    const p = { ...previsaoDe(serie), uv: Array(25).fill(null) }
+    const medidas = medidasDoDia(p, noMomento(p, 12), ['extremos', 'chuva', 'uv', 'sol'])
+    expect(medidas.map((m) => `${m.id} ${m.valor}`)).toEqual(['temperatura 12°', 'chuva 12%', 'vento 12'])
+  })
+
+  it('marca o maior e o menor do dia, e só o maior quando a medida parte do zero', () => {
+    const p = previsaoDe(serie)
+    const [temperatura, chuva] = medidasDoDia(p, noMomento(p, 12), ['chuva'])
+    expect(extremos(temperatura)).toEqual([{ hora: 24, texto: '24°' }, { hora: 0, texto: '0°' }])
+    expect(extremos(chuva)).toEqual([{ hora: 24, texto: '24%' }])
+    expect(extremos({ ...chuva, serie: Array(25).fill(0) })).toEqual([])
+  })
+
+  it('classifica o índice UV', () => {
     expect([2, 3, 7, 10, 11].map(nivelUv)).toEqual(['baixo', 'moderado', 'alto', 'muito alto', 'extremo'])
   })
 })
 
 describe('curva', () => {
   it('passa pelos pontos e coloca a máxima no topo', () => {
-    const alturas = normalizar([24, 28, 32, 26])
+    const alturas = normalizar([24, 28, 32, 26], { faixa: 4 })
     expect(alturas[2]).toBe(0)
     expect(alturas[0]).toBe(1)
     expect(suavizar(alturas, 1)).toBeCloseTo(alturas[1])
@@ -78,6 +94,11 @@ describe('curva', () => {
   })
 
   it('não exagera um dia de temperatura constante', () => {
-    expect(normalizar([20, 20, 20])).toEqual([0.5, 0.5, 0.5])
+    expect(normalizar([20, 20, 20], { faixa: 4 })).toEqual([0.5, 0.5, 0.5])
+  })
+
+  it('com teto, parte do zero e só cresce se o dia passar dele', () => {
+    expect(normalizar([0, 50], { teto: 100 })).toEqual([1, 0.5])
+    expect(normalizar([0, 40], { teto: 20 })).toEqual([1, 0])
   })
 })
