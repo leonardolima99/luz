@@ -56,3 +56,7 @@ As miniaturas das opções ficam em `public/biomas/` e o arquivo de design em `d
 ## Dados
 
 A previsão e a busca de cidades são do [Open-Meteo](https://open-meteo.com). Não precisa de chave.
+
+## Licença
+
+[MIT](LICENSE).
